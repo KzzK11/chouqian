@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>门派论坛 · 江湖抽签</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "STKaiti", "KaiTi", "SimSun", serif;
+        }
+        body {
+            background: #f5e9d3;
+            color: #3a2618;
+            padding: 20px;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #8b0000;
+            text-shadow: 2px 2px 4px rgba(139,0,0,0.3);
+            font-size: 38px;
+            letter-spacing: 8px;
+            border-bottom: 3px double #8b0000;
+            padding-bottom: 10px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .panel {
+            background: rgba(255,250,240,0.95);
+            border: 2px solid #8b4513;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(139,69,19,0.3);
+        }
+        .panel h2 {
+            margin-bottom: 15px;
+            color: #8b0000;
+            border-bottom: 2px solid #8b4513;
+            padding-bottom: 8px;
+            font-size: 24px;
+            letter-spacing: 3px;
+        }
+        .list-group {
+            max-height: 420px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+            border: 1px solid #d2b48c;
+            border-radius: 5px;
+            padding: 10px;
+            background: rgba(255,255,255,0.6);
+        }
+        .group-item {
+            background: rgba(210,180,140,0.2);
+            padding: 10px;
+            margin: 8px 0;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid #8b0000;
+            gap:8px;
+        }
+        .group-item.disabled{
+            opacity:0.5;
+            border-left-color:#999;
+            background:#eee;
+        }
+        .group-name{
+            flex:1;
+            font-weight: bold;
+            font-size: 17px;
+        }
+        .score-input {
+            width: 55px;
+            padding: 4px;
+            border: 1px solid #8b4513;
+            border-radius: 3px;
+            text-align: center;
+            font-family: inherit;
+            font-size: 15px;
+            background: #fff8e6;
+        }
+        .ckb-disable{
+            width:18px;height:18px;
+            cursor:pointer;
+        }
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        button {
+            padding: 10px 15px;
+            border: 2px solid #8b0000;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-family: inherit;
+            font-size: 16px;
+            transition: 0.3s;
+            background: #fff8e6;
+            color: #8b0000;
+        }
+        .btn-draw:hover {
+            background: #8b0000;
+            color: #fff;
+        }
+        .btn-manual:hover {
+            background: #006400;
+            color: #fff;
+            border-color: #006400;
+        }
+        .btn-reset:hover {
+            background: #8b0000;
+            color: #fff;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            border: 2px solid #8b4513;
+            background: rgba(255,255,255,0.8);
+        }
+        th, td {
+            padding: 10px;
+            text-align: center;
+            border-bottom: 1px solid #d2b48c;
+            border-right: 1px solid #d2b48c;
+        }
+        th {
+            background: #8b0000;
+            color: #fff;
+            font-size: 18px;
+            letter-spacing: 2px;
+        }
+        .edit-input {
+            width: 100%;
+            padding: 5px;
+            border: 1px solid #8b4513;
+            border-radius: 3px;
+            text-align: center;
+            font-family: inherit;
+            font-size: 16px;
+            background: #fff8e6;
+        }
+        .delete-btn {
+            background: #8b0000;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .delete-btn:hover {
+            background: #a52a2a;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+        }
+        .modal-content {
+            background: #fff8e6;
+            border: 3px solid #8b4513;
+            padding: 25px;
+            border-radius: 10px;
+            text-align: center;
+            color: #3a2618;
+        }
+        .modal-content select {
+            padding: 8px;
+            margin: 10px;
+            min-width: 160px;
+            border: 1px solid #8b4513;
+            border-radius: 3px;
+            font-family: inherit;
+            background: #fff;
+        }
+    </style>
+</head>
+<body>
+    <h1>门派论坛 · 江湖抽签</h1>
+    <div class="container">
+        <div class="panel">
+            <h2>江湖抽签池 <small style="font-size:14px">(勾选禁用不参与匹配｜分差7分内随机配对)</small></h2>
+            <div class="list-group" id="drawPool"></div>
+            <div class="btn-group">
+                <button class="btn-draw" onclick="drawMatch()">⚔️ 智能匹配对决</button>
+                <button class="btn-manual" onclick="openManualModal()">🖐️ 手动组局</button>
+                <button class="btn-reset" onclick="resetAll()">🔄 重置江湖</button>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>武林对战榜</h2>
+            <table id="matchTable">
+                <thead>
+                    <tr>
+                        <th>序号</th>
+                        <th>对决双方（分数）</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="matchBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="modal" id="manualModal">
+        <div class="modal-content">
+            <h3>选择两个门派组成对决</h3>
+            <select id="group1"></select>
+            <span>VS</span>
+            <select id="group2"></select>
+            <br><br>
+            <button onclick="confirmManualGroup()">确定组局</button>
+            <button onclick="closeManualModal()">取消</button>
+        </div>
+    </div>
+
+    <script>
+        const SCORE_DIFF_LIMIT = 7;
+        const STORAGE_KEY = "jianghu_groups_data";
+        const MATCH_KEY = "jianghu_matches_data";
+
+        // 最新表格的初始数据
+        const defaultGroups = [
+            {name: "计网A组", score: 34, disabled:false},
+            {name: "青青草原派", score: 22, disabled:false},
+            {name: "脚麻麻很带派", score: 20, disabled:false},
+            {name: "恩师请赐高分派", score: 19, disabled:false},
+            {name: "带派", score: 17, disabled:false},
+            {name: "人民当家作组", score: 12, disabled:false},
+            {name: "黑手帮", score: 8, disabled:false},
+            {name: "酱味大鸡派", score: 8, disabled:false},
+            {name: "是袁神不是原神派", score: 6, disabled:false},
+            {name: "白雪公组", score: 5, disabled:false},
+            {name: "窝腰验派", score: 4, disabled:false},
+            {name: "我也要起名吗", score: 3, disabled:false},
+            {name: "激进的保守派", score: 3, disabled:false},
+            {name: "铜陵人派", score: 3, disabled:false},
+            {name: "深藏blue", score: 3, disabled:false},
+            {name: "绝世唐门", score: 2, disabled:false},
+            {name: "水果派", score: 2, disabled:false}
+        ];
+
+        let groups = [];
+        let matches = [];
+
+        // 读取本地存储
+        function loadFromStorage(){
+            const savedGroups = localStorage.getItem(STORAGE_KEY);
+            const savedMatches = localStorage.getItem(MATCH_KEY);
+            if(savedGroups){
+                groups = JSON.parse(savedGroups);
+            } else {
+                groups = JSON.parse(JSON.stringify(defaultGroups));
+            }
+            if(savedMatches){
+                matches = JSON.parse(savedMatches);
+            }
+        }
+
+        // 保存到本地存储
+        function saveToStorage(){
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(groups));
+            localStorage.setItem(MATCH_KEY, JSON.stringify(matches));
+        }
+
+        function getAvailableGroups(){
+            return groups.filter(g => !g.disabled);
+        }
+
+        function renderPool() {
+            const pool = document.getElementById("drawPool");
+            pool.innerHTML = "";
+            groups.forEach((g, index) => {
+                const item = document.createElement("div");
+                item.className = "group-item " + (g.disabled ? 'disabled' : '');
+                item.innerHTML = `
+                    <input type="checkbox" class="ckb-disable" ${g.disabled?'checked':''} 
+                           onchange="toggleDisable(${index},this.checked)">
+                    <span class="group-name">${g.name}</span>
+                    <input type="number" class="score-input" value="${g.score}" 
+                           onchange="updateScore(${index}, this.value)">
+                `;
+                pool.appendChild(item);
+            });
+        }
+
+        function toggleDisable(idx, val){
+            groups[idx].disabled = val;
+            saveToStorage();
+            renderPool();
+        }
+
+        function updateScore(index, newScore) {
+            groups[index].score = parseInt(newScore) || 0;
+            saveToStorage();
+        }
+
+        function drawMatch() {
+            let avail = getAvailableGroups();
+            if (avail.length < 2) {
+                alert("可用门派不足，无法对决！");
+                return;
+            }
+
+            let rndIdx = Math.floor(Math.random() * avail.length);
+            let first = avail[rndIdx];
+
+            let candidate = avail.filter(item => 
+                item !== first && Math.abs(item.score - first.score) <= SCORE_DIFF_LIMIT
+            );
+
+            if(candidate.length === 0){
+                candidate = avail.filter(item => item !== first);
+                candidate.sort((a,b)=>
+                    Math.abs(a.score - first.score) - Math.abs(b.score - first.score)
+                );
+            }
+
+            let second = candidate[Math.floor(Math.random() * candidate.length)];
+
+            let idx1 = groups.findIndex(x=>x.name===first.name && x.score===first.score);
+            let idx2 = groups.findIndex(x=>x.name===second.name && x.score===second.score);
+
+            matches.push({
+                id: matches.length + 1,
+                team1: groups[idx1],
+                team2: groups[idx2]
+            });
+
+            if (idx1 > idx2) {
+                groups.splice(idx1, 1);
+                groups.splice(idx2, 1);
+            } else {
+                groups.splice(idx2, 1);
+                groups.splice(idx1, 1);
+            }
+
+            saveToStorage();
+            renderPool();
+            renderMatches();
+        }
+
+        function openManualModal() {
+            let avail = getAvailableGroups();
+            if (avail.length < 2) {
+                alert("可用门派不足，无法手动组局！");
+                return;
+            }
+            const select1 = document.getElementById("group1");
+            const select2 = document.getElementById("group2");
+            select1.innerHTML = "";
+            select2.innerHTML = "";
+            avail.forEach((g) => {
+                const opt1 = document.createElement("option");
+                opt1.value = g.name;
+                opt1.textContent = g.name + "（积分："+g.score+"）";
+                select1.appendChild(opt1);
+
+                const opt2 = document.createElement("option");
+                opt2.value = g.name;
+                opt2.textContent = g.name + "（积分："+g.score+"）";
+                select2.appendChild(opt2);
+            });
+            document.getElementById("manualModal").style.display = "flex";
+        }
+
+        function closeManualModal() {
+            document.getElementById("manualModal").style.display = "none";
+        }
+
+        function confirmManualGroup() {
+            let n1 = document.getElementById("group1").value;
+            let n2 = document.getElementById("group2").value;
+            if (n1 === n2) {
+                alert("不能选择同一个门派对决！");
+                return;
+            }
+
+            let idx1 = groups.findIndex(g=>g.name===n1);
+            let idx2 = groups.findIndex(g=>g.name===n2);
+
+            matches.push({
+                id: matches.length + 1,
+                team1: groups[idx1],
+                team2: groups[idx2]
+            });
+
+            if (idx1 > idx2) {
+                groups.splice(idx1, 1);
+                groups.splice(idx2, 1);
+            } else {
+                groups.splice(idx2, 1);
+                groups.splice(idx1, 1);
+            }
+
+            saveToStorage();
+            closeManualModal();
+            renderPool();
+            renderMatches();
+        }
+
+        function renderMatches() {
+            const tbody = document.getElementById("matchBody");
+            tbody.innerHTML = "";
+            matches.forEach((m, index) => {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td>${m.id}</td>
+                    <td>
+                        <input type="text" class="edit-input" value="${m.team1.name}" 
+                               onchange="editMatch(${index}, 'team1', this.value)">
+                        (${m.team1.score}) VS 
+                        <input type="text" class="edit-input" value="${m.team2.name}" 
+                               onchange="editMatch(${index}, 'team2', this.value)">
+                        (${m.team2.score})
+                    </td>
+                    <td>
+                        <button class="delete-btn" onclick="deleteMatch(${index})">删除</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function editMatch(index, team, newName) {
+            matches[index][team].name = newName;
+            saveToStorage();
+        }
+
+        function deleteMatch(index) {
+            const m = matches[index];
+            groups.push(m.team1, m.team2);
+            matches.splice(index, 1);
+            matches.forEach((match, i) => match.id = i + 1);
+            saveToStorage();
+            renderPool();
+            renderMatches();
+        }
+
+        function resetAll() {
+            if (confirm("确定要重置江湖对决吗？所有门派将重回抽签池！")) {
+                localStorage.removeItem(STORAGE_KEY);
+                localStorage.removeItem(MATCH_KEY);
+                groups = JSON.parse(JSON.stringify(defaultGroups));
+                matches = [];
+                saveToStorage();
+                renderPool();
+                renderMatches();
+            }
+        }
+
+        // 初始化
+        loadFromStorage();
+        renderPool();
+        renderMatches();
+    </script>
+</body>
+</html>
